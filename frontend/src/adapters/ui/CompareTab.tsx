@@ -25,35 +25,28 @@ export const CompareTab: React.FC = () => {
 
     if (loading) {
         return (
-            <div className="flex flex-col items-center justify-center py-20">
-                <div className="animate-spin rounded-full h-16 w-16 border-b-4 border-green-600 mb-4"></div>
-                <p className="text-gray-600 text-lg">Loading comparison data...</p>
+            <div className="flex flex-col items-center justify-center py-12">
+                <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mb-3"></div>
+                <p className="text-gray-600">Loading comparison data...</p>
             </div>
         );
     }
 
     if (error) {
         return (
-            <div className="max-w-2xl mx-auto">
-                <div className="bg-red-50 border-2 border-red-200 rounded-xl p-6 text-center">
-                    <span className="text-5xl mb-4 block">⚠️</span>
-                    <h3 className="text-xl font-bold text-red-800 mb-2">Error</h3>
-                    <p className="text-red-600">{error}</p>
-                </div>
+            <div className="bg-red-50 border border-red-200 rounded-lg p-4 text-center">
+                <p className="text-red-800 font-medium">{error}</p>
             </div>
         );
     }
 
     if (!data) {
         return (
-            <div className="max-w-2xl mx-auto">
-                <div className="bg-yellow-50 border-2 border-yellow-300 rounded-xl p-8 text-center">
-                    <span className="text-6xl mb-4 block">ℹ️</span>
-                    <h3 className="text-2xl font-bold text-yellow-800 mb-3">No Baseline Set</h3>
-                    <p className="text-yellow-700 text-lg">
-                        Please go to the Routes tab and set a baseline route to enable comparison.
-                    </p>
-                </div>
+            <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-6 text-center">
+                <h3 className="text-lg font-bold text-yellow-800 mb-2">No Baseline Set</h3>
+                <p className="text-yellow-700">
+                    Please go to the Routes tab and set a baseline route to enable comparison.
+                </p>
             </div>
         );
     }
@@ -61,85 +54,77 @@ export const CompareTab: React.FC = () => {
     const target = 89.3368;
 
     return (
-        <div className="space-y-8">
+        <div className="space-y-6">
             {/* Header */}
-            <div className="text-center mb-8">
-                <h2 className="text-3xl font-bold text-gray-800 mb-3">Route Comparison Analysis</h2>
-                <p className="text-gray-600 max-w-2xl mx-auto">
-                    Compare all routes against the baseline to assess compliance status.
+            <div className="text-center">
+                <h2 className="text-2xl font-bold text-gray-800 mb-2">Route Comparison Analysis</h2>
+                <p className="text-gray-600 text-sm">
+                    Compare all routes against the baseline to assess compliance status
                 </p>
             </div>
 
-            {/* Baseline Card - Centered */}
-            <div className="max-w-4xl mx-auto">
-                <div className="bg-gradient-to-r from-blue-500 to-indigo-600 rounded-xl shadow-xl p-8 text-white">
-                    <h3 className="text-xl font-bold mb-6 text-center">Baseline Route Information</h3>
-                    <div className="grid grid-cols-2 md:grid-cols-4 gap-6 text-center">
-                        <div>
-                            <p className="text-blue-100 text-sm mb-1">Route ID</p>
-                            <p className="text-2xl font-bold">{data.baseline.routeId}</p>
-                        </div>
-                        <div>
-                            <p className="text-blue-100 text-sm mb-1">GHG Intensity</p>
-                            <p className="text-2xl font-bold">{data.baseline.ghgIntensity}</p>
-                        </div>
-                        <div>
-                            <p className="text-blue-100 text-sm mb-1">Target</p>
-                            <p className="text-2xl font-bold">{target}</p>
-                        </div>
-                        <div>
-                            <p className="text-blue-100 text-sm mb-1">Vessel Type</p>
-                            <p className="text-xl font-bold">{data.baseline.vesselType}</p>
-                        </div>
+            {/* Baseline Card */}
+            <div className="bg-white rounded-lg shadow border border-gray-200 p-6">
+                <h3 className="text-lg font-bold text-gray-800 mb-4 border-b pb-2">Baseline Route Information</h3>
+                <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
+                    <div>
+                        <p className="text-gray-500 text-xs mb-1">Route ID</p>
+                        <p className="text-xl font-bold text-blue-600">{data.baseline.routeId}</p>
+                    </div>
+                    <div>
+                        <p className="text-gray-500 text-xs mb-1">GHG Intensity</p>
+                        <p className="text-xl font-bold text-gray-900">{data.baseline.ghgIntensity}</p>
+                    </div>
+                    <div>
+                        <p className="text-gray-500 text-xs mb-1">Target (2025)</p>
+                        <p className="text-xl font-bold text-gray-900">{target}</p>
+                    </div>
+                    <div>
+                        <p className="text-gray-500 text-xs mb-1">Vessel Type</p>
+                        <p className="text-xl font-bold text-gray-900">{data.baseline.vesselType}</p>
                     </div>
                 </div>
             </div>
 
-            {/* Comparison Table - Centered */}
-            <div className="bg-white rounded-xl shadow-xl overflow-hidden">
+            {/* Comparison Table */}
+            <div className="bg-white rounded-lg shadow overflow-hidden border border-gray-200">
                 <div className="overflow-x-auto">
                     <table className="min-w-full">
                         <thead>
-                            <tr className="bg-gradient-to-r from-gray-100 to-gray-200">
-                                <th className="px-6 py-4 text-center text-sm font-bold text-gray-700 uppercase">Route ID</th>
-                                <th className="px-6 py-4 text-center text-sm font-bold text-gray-700 uppercase">Vessel</th>
-                                <th className="px-6 py-4 text-center text-sm font-bold text-gray-700 uppercase">GHG Intensity</th>
-                                <th className="px-6 py-4 text-center text-sm font-bold text-gray-700 uppercase">% Diff</th>
-                                <th className="px-6 py-4 text-center text-sm font-bold text-gray-700 uppercase">vs Target</th>
-                                <th className="px-6 py-4 text-center text-sm font-bold text-gray-700 uppercase">Compliance</th>
+                            <tr className="bg-gray-100 border-b border-gray-200">
+                                <th className="px-4 py-3 text-left text-xs font-semibold text-gray-700 uppercase">Route ID</th>
+                                <th className="px-4 py-3 text-left text-xs font-semibold text-gray-700 uppercase">Vessel</th>
+                                <th className="px-4 py-3 text-left text-xs font-semibold text-gray-700 uppercase">GHG Intensity</th>
+                                <th className="px-4 py-3 text-left text-xs font-semibold text-gray-700 uppercase">% Diff</th>
+                                <th className="px-4 py-3 text-left text-xs font-semibold text-gray-700 uppercase">vs Target</th>
+                                <th className="px-4 py-3 text-left text-xs font-semibold text-gray-700 uppercase">Compliance</th>
                             </tr>
                         </thead>
                         <tbody className="divide-y divide-gray-200">
-                            {data.others.map((r, idx) => {
+                            {data.others.map((r) => {
                                 const diff = ((r.ghgIntensity / data.baseline.ghgIntensity) - 1) * 100;
                                 const compliant = r.ghgIntensity <= target;
                                 const vsTarget = ((r.ghgIntensity / target) - 1) * 100;
 
                                 return (
-                                    <tr key={r.id} className={`hover:bg-green-50 transition-colors ${idx % 2 === 0 ? 'bg-white' : 'bg-gray-50'}`}>
-                                        <td className="px-6 py-4 text-center">
-                                            <span className="text-sm font-bold text-blue-600">{r.routeId}</span>
-                                        </td>
-                                        <td className="px-6 py-4 text-center text-sm text-gray-900">{r.vesselType}</td>
-                                        <td className="px-6 py-4 text-center">
-                                            <span className="text-sm font-bold text-gray-900">{r.ghgIntensity}</span>
-                                        </td>
-                                        <td className="px-6 py-4 text-center">
-                                            <span className={`px-3 py-1 rounded-full text-sm font-bold ${diff > 0 ? 'bg-red-100 text-red-800' : 'bg-green-100 text-green-800'
-                                                }`}>
+                                    <tr key={r.id} className="hover:bg-gray-50">
+                                        <td className="px-4 py-3 text-sm font-medium text-blue-600">{r.routeId}</td>
+                                        <td className="px-4 py-3 text-sm text-gray-900">{r.vesselType}</td>
+                                        <td className="px-4 py-3 text-sm text-gray-900">{r.ghgIntensity}</td>
+                                        <td className="px-4 py-3 text-sm">
+                                            <span className={`font-medium ${diff > 0 ? 'text-red-600' : 'text-green-600'}`}>
                                                 {diff > 0 ? '↑' : '↓'} {Math.abs(diff).toFixed(2)}%
                                             </span>
                                         </td>
-                                        <td className="px-6 py-4 text-center">
-                                            <span className={`px-3 py-1 rounded-full text-sm font-bold ${vsTarget > 0 ? 'bg-orange-100 text-orange-800' : 'bg-blue-100 text-blue-800'
-                                                }`}>
+                                        <td className="px-4 py-3 text-sm">
+                                            <span className={`font-medium ${vsTarget > 0 ? 'text-orange-600' : 'text-blue-600'}`}>
                                                 {vsTarget > 0 ? '+' : ''}{vsTarget.toFixed(2)}%
                                             </span>
                                         </td>
-                                        <td className="px-6 py-4 text-center">
-                                            <span className={`px-4 py-2 rounded-full text-sm font-bold ${compliant ? 'bg-green-100 text-green-800 border-2 border-green-400' : 'bg-red-100 text-red-800 border-2 border-red-400'
+                                        <td className="px-4 py-3 text-sm">
+                                            <span className={`px-2 py-1 rounded text-xs font-medium ${compliant ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'
                                                 }`}>
-                                                {compliant ? '✅ Compliant' : '❌ Non-Compliant'}
+                                                {compliant ? 'Compliant' : 'Non-Compliant'}
                                             </span>
                                         </td>
                                     </tr>
@@ -150,19 +135,19 @@ export const CompareTab: React.FC = () => {
                 </div>
             </div>
 
-            {/* Summary - Centered */}
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6 max-w-4xl mx-auto">
-                <div className="bg-gradient-to-br from-green-500 to-green-600 rounded-xl shadow-lg p-6 text-white text-center">
-                    <p className="text-green-100 text-sm mb-2">Compliant</p>
-                    <p className="text-4xl font-bold">{data.others.filter(r => r.ghgIntensity <= target).length}</p>
+            {/* Summary Cards */}
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div className="bg-green-50 rounded-lg p-4 text-center border border-green-200">
+                    <p className="text-green-800 text-xs mb-1">Compliant Routes</p>
+                    <p className="text-2xl font-bold text-green-900">{data.others.filter(r => r.ghgIntensity <= target).length}</p>
                 </div>
-                <div className="bg-gradient-to-br from-red-500 to-red-600 rounded-xl shadow-lg p-6 text-white text-center">
-                    <p className="text-red-100 text-sm mb-2">Non-Compliant</p>
-                    <p className="text-4xl font-bold">{data.others.filter(r => r.ghgIntensity > target).length}</p>
+                <div className="bg-red-50 rounded-lg p-4 text-center border border-red-200">
+                    <p className="text-red-800 text-xs mb-1">Non-Compliant Routes</p>
+                    <p className="text-2xl font-bold text-red-900">{data.others.filter(r => r.ghgIntensity > target).length}</p>
                 </div>
-                <div className="bg-gradient-to-br from-blue-500 to-blue-600 rounded-xl shadow-lg p-6 text-white text-center">
-                    <p className="text-blue-100 text-sm mb-2">Total</p>
-                    <p className="text-4xl font-bold">{data.others.length}</p>
+                <div className="bg-blue-50 rounded-lg p-4 text-center border border-blue-200">
+                    <p className="text-blue-800 text-xs mb-1">Total Comparisons</p>
+                    <p className="text-2xl font-bold text-blue-900">{data.others.length}</p>
                 </div>
             </div>
         </div>

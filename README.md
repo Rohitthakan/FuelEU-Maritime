@@ -41,4 +41,15 @@ The project follows **Hexagonal Architecture (Ports & Adapters)** to ensure sepa
 - Frontend: `npm test` (requires Vitest setup).
 
 ## Screenshots
-(See running application)
+
+### Routes Tab
+![Routes Tab](Screenshots/routes_tab.png)
+
+### Compare Tab
+![Compare Tab](Screenshots/compare_tab.png)
+
+### Banking Tab
+![Banking Tab](Screenshots/banking_tab.png)
+
+### Pooling Tab
+![Pooling Tab](Screenshots/pooling_tab.png)

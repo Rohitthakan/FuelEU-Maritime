@@ -1,36 +1,47 @@
 import React, { useState } from 'react';
-import { api, type PoolMember } from '../infrastructure/apiClient';
+import { api, type PoolMember, type Pool } from '../infrastructure/apiClient';
 
 export const PoolingTab: React.FC = () => {
     const [members, setMembers] = useState<PoolMember[]>([]);
-    const [newShipId, setNewShipId] = useState('');
-    const [newCb, setNewCb] = useState('');
-    const [result, setResult] = useState<any>(null);
-    const [error, setError] = useState('');
+    const [newMemberId, setNewMemberId] = useState('');
+    const [newMemberCb, setNewMemberCb] = useState('');
+    const [poolResult, setPoolResult] = useState<Pool | null>(null);
     const [loading, setLoading] = useState(false);
+    const [error, setError] = useState('');
 
     const addMember = () => {
-        if (!newShipId || !newCb) {
-            setError('Please enter both Ship ID and CB value');
+        if (!newMemberId || !newMemberCb) {
+            setError('Please enter both Ship ID and Compliance Balance');
             return;
         }
-        setMembers([...members, { shipId: newShipId, cbBefore: parseFloat(newCb), cbAfter: 0 }]);
-        setNewShipId('');
-        setNewCb('');
+        const cb = parseFloat(newMemberCb);
+        if (isNaN(cb)) {
+            setError('Compliance Balance must be a number');
+            return;
+        }
+
+        // Initialize cbAfter to 0 or same as cbBefore, backend will recalculate
+        setMembers([...members, { shipId: newMemberId, cbBefore: cb, cbAfter: 0 }]);
+        setNewMemberId('');
+        setNewMemberCb('');
         setError('');
     };
 
     const removeMember = (index: number) => {
-        const newMembers = [...members];
-        newMembers.splice(index, 1);
-        setMembers(newMembers);
+        const updated = [...members];
+        updated.splice(index, 1);
+        setMembers(updated);
     };
 
     const createPool = async () => {
+        if (members.length < 2) {
+            setError('A pool must have at least 2 members');
+            return;
+        }
         try {
             setLoading(true);
             const res = await api.post('/pools', { year: 2025, members });
-            setResult(res.data);
+            setPoolResult(res.data);
             setError('');
         } catch (e: any) {
             setError(e.response?.data?.error || 'Failed to create pool');
@@ -39,220 +50,164 @@ export const PoolingTab: React.FC = () => {
         }
     };
 
-    const totalCb = members.reduce((sum, m) => sum + m.cbBefore, 0);
+    // Calculate pool sum from result if available, otherwise from current members
+    const poolSum = poolResult
+        ? poolResult.members.reduce((sum, m) => sum + m.cbBefore, 0)
+        : members.reduce((sum, m) => sum + m.cbBefore, 0);
 
     return (
-        <div className="space-y-8">
+        <div className="space-y-6">
             {/* Header */}
-            <div className="text-center mb-8">
-                <h2 className="text-3xl font-bold text-gray-800 mb-3">Pooling Management (Article 21)</h2>
-                <p className="text-gray-600 max-w-2xl mx-auto">
-                    Create and manage emission pools by combining surplus and deficit ships.
+            <div className="text-center">
+                <h2 className="text-2xl font-bold text-gray-800 mb-2">Pooling Management</h2>
+                <p className="text-gray-600 text-sm">
+                    Create and manage pools to balance compliance across multiple ships (Article 21)
                 </p>
             </div>
 
-            {/* Main Content - Centered */}
-            <div className="max-w-6xl mx-auto">
-                <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-                    {/* Left: Add Member Form */}
-                    <div className="lg:col-span-1">
-                        <div className="bg-white rounded-xl shadow-lg p-6">
-                            <h3 className="text-lg font-bold text-gray-800 mb-6 text-center">
-                                ➕ Add Pool Member
-                            </h3>
-                            <div className="space-y-4">
-                                <div>
-                                    <label className="block text-sm font-bold text-gray-700 mb-2 text-center">
-                                        Ship ID <span className="text-red-500">*</span>
-                                    </label>
-                                    <input
-                                        type="text"
-                                        placeholder="e.g. R001"
-                                        value={newShipId}
-                                        onChange={e => setNewShipId(e.target.value)}
-                                        className="w-full px-4 py-3 border-2 border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-purple-500 transition text-center font-medium"
-                                    />
-                                </div>
-                                <div>
-                                    <label className="block text-sm font-bold text-gray-700 mb-2 text-center">
-                                        CB Before <span className="text-red-500">*</span>
-                                    </label>
-                                    <input
-                                        type="number"
-                                        placeholder="e.g. 5000 or -2000"
-                                        value={newCb}
-                                        onChange={e => setNewCb(e.target.value)}
-                                        className="w-full px-4 py-3 border-2 border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-purple-500 transition text-center font-medium"
-                                    />
-                                    <p className="mt-2 text-xs text-gray-500 text-center">+ for surplus, - for deficit</p>
-                                </div>
-                                <button
-                                    onClick={addMember}
-                                    className="w-full bg-gradient-to-r from-purple-500 to-pink-600 hover:from-purple-600 hover:to-pink-700 text-white font-bold py-3 rounded-lg shadow-lg hover:shadow-xl transition-all transform hover:scale-105"
-                                >
-                                    ➕ Add to Pool
-                                </button>
-                            </div>
-                        </div>
-
-                        {/* Pool Summary */}
-                        <div className="bg-white rounded-xl shadow-lg p-6 mt-6">
-                            <h3 className="text-lg font-bold text-gray-800 mb-4 text-center">
-                                📊 Pool Summary
-                            </h3>
-                            <div className="space-y-4">
-                                <div className="text-center p-4 bg-gray-50 rounded-lg">
-                                    <p className="text-gray-600 text-sm mb-1">Total Members</p>
-                                    <p className="text-3xl font-bold text-gray-800">{members.length}</p>
-                                </div>
-                                <div className={`text-center p-6 rounded-xl shadow-lg ${totalCb >= 0 ? 'bg-gradient-to-br from-green-500 to-emerald-600' : 'bg-gradient-to-br from-red-500 to-pink-600'
-                                    }`}>
-                                    <p className="text-white text-sm mb-2 opacity-90">Total Pool CB</p>
-                                    <p className="text-4xl font-bold text-white">
-                                        {totalCb >= 0 ? '+' : ''}{totalCb.toLocaleString()}
-                                    </p>
-                                    <p className="text-white text-xs mt-2 opacity-90">gCO₂e</p>
-                                </div>
-                                <button
-                                    onClick={createPool}
-                                    disabled={totalCb < 0 || members.length === 0 || loading}
-                                    className={`w-full py-4 rounded-xl font-bold shadow-lg transition-all transform ${totalCb >= 0 && members.length > 0
-                                            ? 'bg-gradient-to-r from-green-500 to-emerald-600 hover:from-green-600 hover:to-emerald-700 text-white hover:scale-105'
-                                            : 'bg-gray-300 text-gray-500 cursor-not-allowed'
-                                        }`}
-                                >
-                                    {loading ? '⏳ Creating...' : '🔗 Create Pool'}
-                                </button>
-                                {totalCb < 0 && (
-                                    <p className="text-xs text-red-600 text-center font-medium">
-                                        ⚠️ Total CB must be ≥ 0
-                                    </p>
-                                )}
-                            </div>
-                        </div>
+            {/* Add Member Form */}
+            <div className="bg-white rounded-lg shadow border border-gray-200 p-6">
+                <h3 className="text-lg font-bold text-gray-800 mb-4 border-b pb-2">Add Pool Member</h3>
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div>
+                        <label className="block text-xs font-semibold text-gray-700 mb-1">Ship ID</label>
+                        <input
+                            type="text"
+                            placeholder="e.g. Ship A"
+                            value={newMemberId}
+                            onChange={e => setNewMemberId(e.target.value)}
+                            className="w-full px-3 py-2 border border-gray-300 rounded focus:ring-1 focus:ring-blue-500 focus:border-blue-500 text-sm text-gray-900"
+                        />
                     </div>
-
-                    {/* Right: Members Table & Results */}
-                    <div className="lg:col-span-2">
-                        {error && (
-                            <div className="bg-red-50 border-2 border-red-200 rounded-xl p-6 mb-6 text-center">
-                                <span className="text-4xl mb-3 block">❌</span>
-                                <p className="text-red-800 font-medium">{error}</p>
-                            </div>
-                        )}
-
-                        {/* Members Table */}
-                        <div className="bg-white rounded-xl shadow-lg overflow-hidden mb-6">
-                            <div className="bg-gradient-to-r from-gray-100 to-gray-200 px-6 py-4 border-b-2 text-center">
-                                <h3 className="text-lg font-bold text-gray-800">Pool Members</h3>
-                            </div>
-                            <div className="overflow-x-auto">
-                                <table className="min-w-full">
-                                    <thead>
-                                        <tr className="bg-gray-50">
-                                            <th className="px-6 py-3 text-center text-sm font-bold text-gray-700 uppercase">Ship ID</th>
-                                            <th className="px-6 py-3 text-center text-sm font-bold text-gray-700 uppercase">CB Before</th>
-                                            <th className="px-6 py-3 text-center text-sm font-bold text-gray-700 uppercase">Type</th>
-                                            <th className="px-6 py-3 text-center text-sm font-bold text-gray-700 uppercase">Action</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody className="divide-y divide-gray-200">
-                                        {members.length === 0 ? (
-                                            <tr>
-                                                <td colSpan={4} className="px-6 py-12 text-center">
-                                                    <span className="text-5xl mb-4 block">📭</span>
-                                                    <p className="text-gray-500 text-lg">No members added yet</p>
-                                                    <p className="text-gray-400 text-sm mt-2">Use the form to add members</p>
-                                                </td>
-                                            </tr>
-                                        ) : (
-                                            members.map((m, i) => (
-                                                <tr key={i} className="hover:bg-purple-50 transition-colors">
-                                                    <td className="px-6 py-4 text-center">
-                                                        <span className="text-sm font-bold text-blue-600">{m.shipId}</span>
-                                                    </td>
-                                                    <td className="px-6 py-4 text-center">
-                                                        <span className={`text-lg font-bold ${m.cbBefore >= 0 ? 'text-green-600' : 'text-red-600'}`}>
-                                                            {m.cbBefore >= 0 ? '+' : ''}{m.cbBefore.toLocaleString()}
-                                                        </span>
-                                                    </td>
-                                                    <td className="px-6 py-4 text-center">
-                                                        <span className={`px-3 py-1 rounded-full text-xs font-bold ${m.cbBefore >= 0 ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'
-                                                            }`}>
-                                                            {m.cbBefore >= 0 ? '📈 Surplus' : '📉 Deficit'}
-                                                        </span>
-                                                    </td>
-                                                    <td className="px-6 py-4 text-center">
-                                                        <button
-                                                            onClick={() => removeMember(i)}
-                                                            className="px-4 py-2 text-red-600 hover:text-white hover:bg-red-600 font-medium text-sm rounded-lg transition"
-                                                        >
-                                                            🗑️ Remove
-                                                        </button>
-                                                    </td>
-                                                </tr>
-                                            ))
-                                        )}
-                                    </tbody>
-                                </table>
-                            </div>
-                        </div>
-
-                        {/* Results */}
-                        {result && (
-                            <div className="bg-gradient-to-br from-green-50 to-emerald-50 rounded-xl shadow-xl overflow-hidden border-2 border-green-300">
-                                <div className="bg-gradient-to-r from-green-500 to-emerald-600 px-6 py-4 text-center">
-                                    <h3 className="text-xl font-bold text-white">
-                                        ✅ Pool Created Successfully!
-                                    </h3>
-                                </div>
-                                <div className="p-6">
-                                    <table className="min-w-full">
-                                        <thead>
-                                            <tr className="bg-green-100">
-                                                <th className="px-6 py-3 text-center text-sm font-bold text-green-800 uppercase">Ship</th>
-                                                <th className="px-6 py-3 text-center text-sm font-bold text-green-800 uppercase">Before</th>
-                                                <th className="px-6 py-3 text-center text-sm font-bold text-green-800 uppercase">After</th>
-                                                <th className="px-6 py-3 text-center text-sm font-bold text-green-800 uppercase">Change</th>
-                                            </tr>
-                                        </thead>
-                                        <tbody className="divide-y divide-green-200">
-                                            {result.members.map((m: any) => {
-                                                const change = m.cbAfter - m.cbBefore;
-                                                return (
-                                                    <tr key={m.shipId} className="bg-white hover:bg-green-50 transition-colors">
-                                                        <td className="px-6 py-4 text-center">
-                                                            <span className="text-sm font-bold text-blue-600">{m.shipId}</span>
-                                                        </td>
-                                                        <td className="px-6 py-4 text-center">
-                                                            <span className={`font-bold ${m.cbBefore >= 0 ? 'text-green-700' : 'text-red-700'}`}>
-                                                                {m.cbBefore.toLocaleString()}
-                                                            </span>
-                                                        </td>
-                                                        <td className="px-6 py-4 text-center">
-                                                            <span className={`font-bold ${m.cbAfter >= 0 ? 'text-green-700' : 'text-red-700'}`}>
-                                                                {m.cbAfter.toLocaleString()}
-                                                            </span>
-                                                        </td>
-                                                        <td className="px-6 py-4 text-center">
-                                                            <span className={`px-3 py-1 rounded-full text-xs font-bold ${change > 0 ? 'bg-green-100 text-green-800' :
-                                                                    change < 0 ? 'bg-red-100 text-red-800' :
-                                                                        'bg-gray-100 text-gray-800'
-                                                                }`}>
-                                                                {change > 0 ? '↑' : change < 0 ? '↓' : '='} {Math.abs(change).toLocaleString()}
-                                                            </span>
-                                                        </td>
-                                                    </tr>
-                                                );
-                                            })}
-                                        </tbody>
-                                    </table>
-                                </div>
-                            </div>
-                        )}
+                    <div>
+                        <label className="block text-xs font-semibold text-gray-700 mb-1">Compliance Balance</label>
+                        <input
+                            type="number"
+                            placeholder="e.g. 1000 or -500"
+                            value={newMemberCb}
+                            onChange={e => setNewMemberCb(e.target.value)}
+                            className="w-full px-3 py-2 border border-gray-300 rounded focus:ring-1 focus:ring-blue-500 focus:border-blue-500 text-sm text-gray-900"
+                        />
+                    </div>
+                    <div className="flex items-end">
+                        <button
+                            onClick={addMember}
+                            className="w-full bg-blue-600 hover:bg-blue-700 text-white font-medium py-2 px-4 rounded shadow-sm transition text-sm"
+                        >
+                            Add Member
+                        </button>
                     </div>
                 </div>
+                {error && <p className="text-red-600 text-xs mt-2">{error}</p>}
             </div>
+
+            {/* Members List */}
+            {members.length > 0 && (
+                <div className="bg-white rounded-lg shadow border border-gray-200 overflow-hidden">
+                    <div className="px-6 py-4 border-b border-gray-200 flex justify-between items-center">
+                        <h3 className="text-lg font-bold text-gray-800">Current Pool Members</h3>
+                        <span className="bg-blue-100 text-blue-800 text-xs font-bold px-2 py-1 rounded-full">
+                            {members.length} Ships
+                        </span>
+                    </div>
+                    <div className="overflow-x-auto">
+                        <table className="min-w-full">
+                            <thead>
+                                <tr className="bg-gray-50">
+                                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Ship ID</th>
+                                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Compliance Balance</th>
+                                    <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
+                                    <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">Action</th>
+                                </tr>
+                            </thead>
+                            <tbody className="bg-white divide-y divide-gray-200">
+                                {members.map((m, idx) => (
+                                    <tr key={idx}>
+                                        <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">{m.shipId}</td>
+                                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{m.cbBefore}</td>
+                                        <td className="px-6 py-4 whitespace-nowrap">
+                                            <span className={`px-2 inline-flex text-xs leading-5 font-semibold rounded-full ${m.cbBefore >= 0 ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'
+                                                }`}>
+                                                {m.cbBefore >= 0 ? 'Surplus' : 'Deficit'}
+                                            </span>
+                                        </td>
+                                        <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
+                                            <button onClick={() => removeMember(idx)} className="text-red-600 hover:text-red-900">Remove</button>
+                                        </td>
+                                    </tr>
+                                ))}
+                            </tbody>
+                        </table>
+                    </div>
+                    <div className="px-6 py-4 bg-gray-50 border-t border-gray-200 text-center">
+                        <button
+                            onClick={createPool}
+                            disabled={loading || members.length < 2}
+                            className={`px-6 py-2 rounded font-bold text-white transition ${members.length >= 2
+                                ? 'bg-green-600 hover:bg-green-700 shadow-sm'
+                                : 'bg-gray-400 cursor-not-allowed'
+                                }`}
+                        >
+                            {loading ? 'Calculating...' : 'Calculate Pool Results'}
+                        </button>
+                    </div>
+                </div>
+            )}
+
+            {/* Pool Results */}
+            {poolResult && (
+                <div className="bg-white rounded-lg shadow border border-gray-200 overflow-hidden">
+                    <div className="px-6 py-4 border-b border-gray-200 bg-gray-50 text-center">
+                        <h3 className="text-lg font-bold text-gray-800">Pool Calculation Results</h3>
+                    </div>
+                    <div className="p-6">
+                        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+                            <div className="bg-blue-50 rounded p-4 text-center border border-blue-100">
+                                <p className="text-blue-800 text-xs mb-1">Total Pool Balance</p>
+                                <p className={`text-2xl font-bold ${poolSum >= 0 ? 'text-green-700' : 'text-red-700'}`}>
+                                    {poolSum > 0 ? '+' : ''}{poolSum}
+                                </p>
+                            </div>
+                            <div className="bg-purple-50 rounded p-4 text-center border border-purple-100">
+                                <p className="text-purple-800 text-xs mb-1">Pool ID</p>
+                                <p className="text-xl font-bold text-purple-900">{poolResult.id.substring(0, 8)}...</p>
+                            </div>
+                            <div className="bg-green-50 rounded p-4 text-center border border-green-100">
+                                <p className="text-green-800 text-xs mb-1">Status</p>
+                                <p className="text-xl font-bold text-green-900">
+                                    {poolResult.members.reduce((sum, m) => sum + m.cbBefore, 0) >= 0 ? 'Compliant' : 'Non-Compliant'}
+                                </p>
+                            </div>
+                        </div>
+
+                        <h4 className="font-bold text-gray-700 mb-3 text-sm">Member Distribution</h4>
+                        <div className="overflow-x-auto border rounded">
+                            <table className="min-w-full divide-y divide-gray-200">
+                                <thead className="bg-gray-50">
+                                    <tr>
+                                        <th className="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Ship ID</th>
+                                        <th className="px-4 py-2 text-right text-xs font-medium text-gray-500 uppercase">Before</th>
+                                        <th className="px-4 py-2 text-right text-xs font-medium text-gray-500 uppercase">After</th>
+                                    </tr>
+                                </thead>
+                                <tbody className="bg-white divide-y divide-gray-200">
+                                    {poolResult.members.map((m, idx) => (
+                                        <tr key={idx}>
+                                            <td className="px-4 py-2 text-sm font-medium text-gray-900">{m.shipId}</td>
+                                            <td className={`px-4 py-2 text-sm text-right ${m.cbBefore >= 0 ? 'text-green-600' : 'text-red-600'}`}>
+                                                {m.cbBefore}
+                                            </td>
+                                            <td className={`px-4 py-2 text-sm text-right font-bold ${m.cbAfter >= 0 ? 'text-green-600' : 'text-red-600'}`}>
+                                                {m.cbAfter}
+                                            </td>
+                                        </tr>
+                                    ))}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            )}
         </div>
     );
 };

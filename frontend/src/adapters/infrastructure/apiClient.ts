@@ -29,3 +29,10 @@ export interface PoolMember {
     cbBefore: number;
     cbAfter: number;
 }
+
+export interface Pool {
+    id: string;
+    year: number;
+    members: PoolMember[];
+    createdAt: string;
+}
